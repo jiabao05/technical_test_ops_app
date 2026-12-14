@@ -476,3 +476,34 @@ tr.refunded td {
     flex-direction: column;
   }
 }
+
+/* Sales Table Export ------------------------------------------------------ */
+
+.sales-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sales-table-heading h2 {
+  margin: 0;
+}
+
+.export-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .sales-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .export-btn {
+    width: 100%;
+  }
+}

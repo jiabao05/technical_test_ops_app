@@ -103,7 +103,7 @@ export default function App() {
 
       <AddSaleForm options={options} onCreated={load} />
 
-      <SalesTable sales={sales} onDeleted={load} />
+      <SalesTable sales={sales} filters={filters} onDeleted={load} />
     </div>
   );
 }
