@@ -361,3 +361,118 @@ tr.refunded td {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* Pace to Target ---------------------------------------------------------- */
+
+.pace-panel {
+  margin-bottom: 28px;
+}
+
+.pace-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.pace-header h2 {
+  margin-bottom: 4px;
+}
+
+.pace-header .muted {
+  margin: 0;
+}
+
+.pace-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pace-metric {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.pace-label {
+  display: block;
+  min-height: 34px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pace-metric strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.pace-metric small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pace-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pace-status.on_track {
+  color: var(--ok);
+  background: #ecfdf3;
+}
+
+.pace-status.at_risk {
+  color: var(--danger);
+  background: #fef3f2;
+}
+
+.pace-status.not_started,
+.pace-status.no_target {
+  color: var(--muted);
+  background: #f2f3f5;
+}
+
+.pace-note {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pace-error {
+  color: var(--danger);
+}
+
+@media (max-width: 760px) {
+  .pace-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .pace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pace-header {
+    flex-direction: column;
+  }
+}
