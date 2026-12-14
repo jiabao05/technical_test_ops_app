@@ -61,7 +61,11 @@ async def close_db():
 
 def _line_net(r):
     """Net revenue for a single sale line."""
-    return float(r["quantity"] * r["unit_price"] - r["discount_pct"])
+    gross = Decimal(r["quantity"]) * r["unit_price"]
+    discount_rate = r["discount_pct"] / Decimal("100")
+    net = gross * (Decimal("1") - discount_rate)
+
+    return float(net)
 
 
 # --------------------------------------------------------------------------- #
