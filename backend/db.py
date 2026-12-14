@@ -8,7 +8,9 @@ The dashboard KPIs are computed in `summary()`.
 """
 
 import os
-from datetime import date, timedelta
+from calendar import monthrange
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 
 import asyncpg
@@ -19,6 +21,8 @@ DATABASE_URL = os.getenv(
 
 # Shared connection pool, set by init_db().
 pool: asyncpg.Pool | None = None
+
+MALAYSIA_TZ = ZoneInfo("Asia/Kuala_Lumpur")
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS sales (
@@ -162,6 +166,152 @@ async def summary(conn, month=None, category=None, channel=None):
         ],
     }
 
+async def pace_to_target(conn, month, today=None):
+    """
+    Calculate monthly sales pace against the selected month's target.
+
+    Past month:
+        Projected revenue equals actual full-month revenue.
+
+    Current month:
+        Projected revenue uses the current daily run rate.
+
+    Future month:
+        Projection is unavailable because no days have elapsed.
+    """
+
+    # Validate selected month
+    try:
+        month_start = date.fromisoformat(f"{month}-01")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Month must use YYYY-MM format") from exc
+
+    if month_start.strftime("%Y-%m") != month:
+        raise ValueError("Month must use YYYY-MM format")
+
+    # Use Malaysia's calendar date
+    if today is None:
+        today = datetime.now(MALAYSIA_TZ).date()
+
+    # Calculate calendar boundaries
+    days_in_month = monthrange(
+        month_start.year,
+        month_start.month
+    )[1]
+
+    month_end = date(
+        month_start.year,
+        month_start.month,
+        days_in_month
+    )
+
+    current_month_start = today.replace(day=1)
+
+    # Determine elapsed days
+    if month_start < current_month_start:
+        # Past month: the entire month has elapsed.
+        days_elapsed = days_in_month
+        query_end = month_end
+
+    elif month_start > current_month_start:
+        # Future month: nothing has elapsed.
+        days_elapsed = 0
+        query_end = None
+
+    else:
+        # Current month: include today's calendar date.
+        days_elapsed = today.day
+        query_end = today
+
+    # Get completed sales within the elapsed period
+    mtd_revenue = 0.0
+
+    if query_end is not None:
+        rows = await conn.fetch(
+            """
+            SELECT *
+            FROM sales
+            WHERE sale_date >= $1
+              AND sale_date <= $2
+              AND status = 'completed'
+            """,
+            month_start,
+            query_end
+        )
+
+        mtd_revenue = sum(
+            _line_net(row) for row in rows
+        )
+
+    # Get the selected month's target
+    target = await conn.fetchval(
+        """
+        SELECT target_amount
+        FROM monthly_targets
+        WHERE month = $1
+        """,
+        month
+    )
+
+    target_value = float(target) if target is not None else None
+
+    # Calculate projected month-end revenue
+    if days_elapsed == 0:
+        projected_revenue = None
+
+    elif month_start < current_month_start:
+        # A past month uses its actual full-month revenue.
+        projected_revenue = round(mtd_revenue, 2)
+
+    else:
+        projected_revenue = round(
+            (mtd_revenue / days_elapsed) * days_in_month,
+            2
+        )
+
+    # Calculate pace against target
+    if (
+        projected_revenue is not None
+        and target_value is not None
+        and target_value > 0
+    ):
+        variance_amount = round(
+            projected_revenue - target_value,
+            2
+        )
+
+        pace_pct = round(
+            (projected_revenue / target_value) * 100,
+            1
+        )
+
+        status = (
+            "on_track"
+            if projected_revenue >= target_value
+            else "at_risk"
+        )
+
+    else:
+        variance_amount = None
+        pace_pct = None
+
+        status = (
+            "not_started"
+            if days_elapsed == 0
+            else "no_target"
+        )
+
+    return {
+        "month": month,
+        "mtd_revenue": round(mtd_revenue, 2),
+        "days_elapsed": days_elapsed,
+        "days_in_month": days_in_month,
+        "projected_revenue": projected_revenue,
+        "target": target_value,
+        "variance_amount": variance_amount,
+        "pace_pct": pace_pct,
+        "status": status,
+    }
 
 # --------------------------------------------------------------------------- #
 # Sales CRUD
