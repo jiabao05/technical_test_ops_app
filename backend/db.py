@@ -139,7 +139,11 @@ async def summary(conn, month=None, category=None, channel=None):
         )
     target_value = float(target) if target is not None else None
 
-    if target_value is not None and target_value > 0:
+    # Target attainment is only meaningful for overall sales.
+    # Category and channel targets are not available.
+    if category or channel:
+        attainment_pct = None
+    elif target_value is not None and target_value > 0:
         attainment_pct = round((total_revenue / target_value) * 100, 1)
     else:
         attainment_pct = None
