@@ -94,7 +94,17 @@ def _build_filters(month, category, channel):
 
 async def summary(conn, month=None, category=None, channel=None):
     where, params = _build_filters(month, category, channel)
-    rows = await conn.fetch(f"SELECT * FROM sales {where}", *params)
+
+    # Only completed sales should contribute to dashboard KPIs
+    summary_where = (
+        f"{where} AND status = 'completed'"
+        if where
+        else "WHERE status = 'completed'"
+    )
+
+    rows = await conn.fetch(
+        f"SELECT * FROM sales {summary_where}", *params
+    )
 
     # Totals
     total_revenue = 0.0
