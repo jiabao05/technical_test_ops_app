@@ -127,13 +127,18 @@ async def summary(conn, month=None, category=None, channel=None):
         target = await conn.fetchval(
             "SELECT target_amount FROM monthly_targets WHERE month = $1", month
         )
-    attainment_pct = round(total_revenue / order_count * 100, 1) if order_count else None
+    target_value = float(target) if target is not None else None
+
+    if target_value is not None and target_value > 0:
+        attainment_pct = round((total_revenue / target_value) * 100, 1)
+    else:
+        attainment_pct = None
 
     return {
         "total_revenue": round(total_revenue, 2),
         "order_count": order_count,
         "avg_order_value": round(aov, 2),
-        "target": float(target) if target is not None else None,
+        "target": target_value,
         "attainment_pct": attainment_pct,
         "by_category": [
             {"category": k, "revenue": round(v, 2)} for k, v in sorted(by_category.items())
